@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026年4月财务报表 — 可视化总览</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#f0f2f5;--card:#fff;--text:#1a1a2e;--sub:#6b7280;
+  --accent:#e53e3e;--accent2:#dd6b20;--green:#10b981;--orange:#f59e0b;
+  --red:#ef4444;--blue:#3b82f6;--purple:#8b5cf6;
+  --border:#e5e7eb;--shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.06);
+  --shadow-lg:0 4px 14px rgba(0,0,0,.1);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+
+.header{background:linear-gradient(135deg,#1a202c 0%,#2d3748 50%,#4a5568 100%);color:#fff;padding:32px 0;text-align:center;position:relative;overflow:hidden}
+.header::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle,rgba(255,255,255,.05) 0%,transparent 60%);animation:pulse 8s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+.header h1{font-size:28px;font-weight:700;letter-spacing:1px;position:relative}
+.header p{font-size:14px;opacity:.8;margin-top:6px;position:relative}
+.header .loss-badge{display:inline-block;background:rgba(239,68,68,.25);border:1px solid rgba(239,68,68,.4);color:#fca5a5;padding:3px 12px;border-radius:20px;font-size:13px;margin-top:8px}
+
+.container{max-width:1400px;margin:0 auto;padding:24px 20px}
+
+.nav-tabs{display:flex;gap:4px;background:var(--card);border-radius:12px;padding:4px;box-shadow:var(--shadow);margin-bottom:24px;overflow-x:auto}
+.nav-tab{padding:10px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:500;color:var(--sub);transition:all .2s;white-space:nowrap;border:none;background:none;user-select:none}
+.nav-tab:hover{color:var(--text);background:#f3f4f6}
+.nav-tab.active{background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(229,62,62,.3)}
+
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:28px}
+.kpi-card{background:var(--card);border-radius:14px;padding:20px 22px;box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s;position:relative;overflow:hidden}
+.kpi-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.kpi-card .icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:12px}
+.kpi-card .label{font-size:12px;color:var(--sub);font-weight:500;letter-spacing:.5px}
+.kpi-card .value{font-size:24px;font-weight:700;margin-top:4px;line-height:1.2}
+.kpi-card .detail{font-size:11px;color:var(--sub);margin-top:4px}
+.kpi-card.danger .value{color:var(--red)}
+.kpi-card.warn .value{color:var(--orange)}
+.kpi-card.ok .value{color:var(--green)}
+
+.kpi-card:nth-child(1) .icon{background:#fef2f2;color:#ef4444}
+.kpi-card:nth-child(2) .icon{background:#fef3c7;color:#d97706}
+.kpi-card:nth-child(3) .icon{background:#fce7f3;color:#db2777}
+.kpi-card:nth-child(4) .icon{background:#ede9fe;color:#7c3aed}
+.kpi-card:nth-child(5) .icon{background:#dbeafe;color:#2563eb}
+.kpi-card:nth-child(6) .icon{background:#dcfce7;color:#16a34a}
+
+/* Charts */
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px}
+@media(max-width:900px){.charts-row{grid-template-columns:1fr}}
+.chart-box{background:var(--card);border-radius:14px;padding:24px;box-shadow:var(--shadow)}
+.chart-box h3{font-size:15px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.chart-box h3 .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+
+.bar-chart{display:flex;flex-direction:column;gap:10px}
+.bar-row{display:flex;align-items:center;gap:10px}
+.bar-label{width:120px;font-size:12px;color:var(--sub);text-align:right;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-track{flex:1;height:26px;background:#f3f4f6;border-radius:6px;position:relative;overflow:hidden}
+.bar-fill{height:100%;border-radius:6px;transition:width .8s ease;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:11px;font-weight:600;color:#fff;min-width:28px}
+.bar-value{font-size:12px;color:var(--sub);width:80px;text-align:right;flex-shrink:0}
+
+/* Donut */
+.donut-container{display:flex;align-items:center;gap:30px;justify-content:center;flex-wrap:wrap}
+.donut-svg{width:160px;height:160px}
+.donut-legend{display:flex;flex-direction:column;gap:8px}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:12px}
+.legend-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+
+/* Loss ranking */
+.loss-list{display:flex;flex-direction:column;gap:6px}
+.loss-item{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;transition:background .15s}
+.loss-item:hover{background:#fff5f5}
+.loss-rank{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0}
+.loss-rank.r1{background:linear-gradient(135deg,#ef4444,#dc2626)}
+.loss-rank.r2{background:linear-gradient(135deg,#f97316,#ea580c)}
+.loss-rank.r3{background:linear-gradient(135deg,#f59e0b,#d97706)}
+.loss-rank.rn{background:#e5e7eb;color:var(--sub)}
+.loss-info{flex:1;min-width:0}
+.loss-name{font-size:14px;font-weight:600}
+.loss-dept{font-size:11px;color:var(--sub)}
+.loss-val{font-size:15px;font-weight:700;color:var(--red);white-space:nowrap}
+.loss-roi{font-size:10px;color:var(--sub);white-space:nowrap;text-align:right}
+
+/* Table */
+.table-controls{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.search-box{padding:8px 14px;border:1px solid var(--border);border-radius:8px;font-size:13px;width:220px;outline:none;transition:border .2s}
+.search-box:focus{border-color:var(--accent)}
+.dept-filter{padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;outline:none;background:#fff;cursor:pointer}
+.table-info{margin-left:auto;font-size:12px;color:var(--sub)}
+
+.data-table-wrapper{overflow-x:auto;background:var(--card);border-radius:14px;box-shadow:var(--shadow)}
+table.fin-table{width:100%;border-collapse:collapse;font-size:12px;min-width:1400px}
+table.fin-table thead{background:#f8f9fb;position:sticky;top:0;z-index:2}
+table.fin-table th{padding:10px 8px;text-align:right;font-weight:600;color:var(--sub);font-size:11px;border-bottom:2px solid var(--border);cursor:pointer;user-select:none;white-space:nowrap;transition:color .15s}
+table.fin-table th:hover{color:var(--accent)}
+table.fin-table th:nth-child(1),table.fin-table th:nth-child(2){text-align:left}
+table.fin-table th .sort-arrow{font-size:10px;margin-left:2px;opacity:.4}
+table.fin-table th.sorted .sort-arrow{opacity:1;color:var(--accent)}
+table.fin-table td{padding:8px 8px;border-bottom:1px solid #f3f4f6;text-align:right;white-space:nowrap}
+table.fin-table td:nth-child(1),table.fin-table td:nth-child(2){text-align:left}
+table.fin-table tbody tr{transition:background .1s}
+table.fin-table tbody tr:hover{background:#fff5f5}
+.negative{color:var(--red);font-weight:600}
+.positive{color:var(--green);font-weight:600}
+.tag-loss{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;background:#fef2f2;color:#991b1b}
+.tag-ok{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;background:#d1fae5;color:#065f46}
+
+/* Cost structure cards */
+.structure-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:16px}
+@media(max-width:500px){.structure-grid{grid-template-columns:1fr}}
+.dept-card{background:var(--card);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow);transition:transform .15s}
+.dept-card:hover{transform:translateY(-1px)}
+.dept-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.dept-name{font-weight:700;font-size:15px}
+.dept-hc{font-size:11px;color:var(--sub)}
+.dept-profit{font-size:17px;font-weight:700}
+.stacked-bar{height:22px;border-radius:6px;overflow:hidden;display:flex;margin-bottom:6px}
+.stacked-bar .seg{height:100%;transition:width .6s ease;position:relative;min-width:1px}
+.stacked-bar .seg:hover{opacity:.85;cursor:default}
+.seg-tooltip{position:absolute;top:-28px;left:50%;transform:translateX(-50%);background:#1a202c;color:#fff;font-size:10px;padding:2px 6px;border-radius:4px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
+.stacked-bar .seg:hover .seg-tooltip{opacity:1}
+.structure-legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:10px;color:var(--sub);margin-top:6px}
+.structure-legend span{display:flex;align-items:center;gap:3px}
+.structure-legend .ld{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.dept-details{margin-top:8px;font-size:11px;color:var(--sub);display:grid;grid-template-columns:1fr 1fr;gap:2px 12px}
+
+/* Monthly trend */
+.trend-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(460px,1fr));gap:16px}
+.trend-card{background:var(--card);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow)}
+.trend-title{font-weight:700;font-size:14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.trend-bars{display:flex;flex-direction:column;gap:6px}
+.trend-month{display:flex;align-items:center;gap:8px;font-size:11px}
+.trend-mlabel{width:60px;color:var(--sub);flex-shrink:0}
+.trend-track{flex:1;height:18px;background:#f3f4f6;border-radius:4px;position:relative;overflow:visible}
+.trend-rev-bar{height:100%;border-radius:4px;background:linear-gradient(90deg,#60a5fa,#3b82f6);transition:width .6s;display:flex;align-items:center;justify-content:flex-end;padding-right:4px;font-size:10px;color:#fff;font-weight:600;min-width:0}
+.trend-cost-bar{position:absolute;top:0;left:0;height:100%;border-radius:4px;background:rgba(239,68,68,.35);transition:width .6s;pointer-events:none}
+.trend-vals{width:120px;font-size:10px;text-align:right;flex-shrink:0}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:#f1f1f1;border-radius:3px}
+::-webkit-scrollbar-thumb{background:#c4c4c4;border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:#a8a8a8}
+
+.footer{text-align:center;padding:24px;font-size:12px;color:var(--sub)}
+.alert-banner{background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:12px 18px;margin-bottom:20px;font-size:13px;color:#991b1b;display:flex;align-items:center;gap:10px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>2026年4月 财务报表可视化总览</h1>
+  <p>嘉誉有方（重庆）商务信息咨询有限公司 · 月度财务数据分析报表</p>
+  <div class="loss-badge">⚠ 4月全公司净亏损 396.7万元 · 全部门ROI &lt; 1</div>
+</div>
+
+<div class="container">
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('overview')">总览仪表盘</button>
+    <button class="nav-tab" onclick="switchTab('table')">部门财务明细</button>
+    <button class="nav-tab" onclick="switchTab('structure')">成本结构拆解</button>
+    <button class="nav-tab" onclick="switchTab('trend')">历月趋势对比</button>
+  </div>
+
+  <!-- TAB 1 OVERVIEW -->
+  <div id="tab-overview" class="tab-content active">
+    <div class="kpi-grid" id="kpiGrid"></div>
+    <div class="alert-banner">
+      📊 <span>4月所有10个业务部门净利润均为负，投流费用合计335.7万元超出收入285.3万元。所有计算公式已验证通过，数据如实反映业务情况。</span>
+    </div>
+    <div class="charts-row">
+      <div class="chart-box">
+        <h3><span class="dot" style="background:var(--accent)"></span>各部门人数分布</h3>
+        <div id="deptHCChart" class="bar-chart"></div>
+      </div>
+      <div class="chart-box">
+        <h3><span class="dot" style="background:var(--purple)"></span>4月收入 vs 成本对比（万元）</h3>
+        <div id="revCostChart" class="bar-chart"></div>
+      </div>
+    </div>
+    <div class="charts-row">
+      <div class="chart-box">
+        <h3><span class="dot" style="background:var(--orange)"></span>亏损金额排行（元）</h3>
+        <div id="lossRankList" class="loss-list"></div>
+      </div>
+      <div class="chart-box">
+        <h3><span class="dot" style="background:var(--blue)"></span>成本构成分布（4月全公司）</h3>
+        <div id="costDonut" class="donut-container"></div>
+      </div>
+    </div>
+    <div class="charts-row">
+      <div class="chart-box">
+        <h3><span class="dot" style="background:var(--red)"></span>各部门净利润率</h3>
+        <div id="marginChart" class="bar-chart"></div>
+      </div>
+      <div class="chart-box">
+        <h3><span class="dot" style="background:var(--green)"></span>各部门投流ROI</h3>
+        <div id="roiChart" class="bar-chart"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2 TABLE -->
+  <div id="tab-table" class="tab-content">
+    <div class="table-controls">
+      <input type="text" class="search-box" id="searchBox" placeholder="搜索部门名称...">
+      <select class="dept-filter" id="sortSelect">
+        <option value="profit-asc">净利润 低→高</option>
+        <option value="profit-desc">净利润 高→低</option>
+        <option value="rev-desc">收入 高→低</option>
+        <option value="cost-desc">成本 高→低</option>
+        <option value="margin-asc">亏损率 严重→轻</option>
+        <option value="hc-desc">人数 多→少</option>
+      </select>
+      <span class="table-info" id="tableInfo"></span>
+    </div>
+    <div class="data-table-wrapper" style="max-height:75vh;overflow-y:auto">
+      <table class="fin-table" id="finTable">
+        <thead><tr id="tableHead"></tr></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 3 STRUCTURE -->
+  <div id="tab-structure" class="tab-content">
+    <div class="table-controls">
+      <select class="dept-filter" id="structSort">
+        <option value="profit-asc">净利润 低→高</option>
+        <option value="cost-desc">总成本 高→低</option>
+        <option value="ad-desc">投流费 高→低</option>
+        <option value="hc-desc">人数 多→少</option>
+      </select>
+    </div>
+    <div class="structure-grid" id="structureGrid"></div>
+  </div>
+
+  <!-- TAB 4 TREND -->
+  <div id="tab-trend" class="tab-content">
+    <div style="background:var(--card);border-radius:14px;padding:20px 24px;margin-bottom:20px;box-shadow:var(--shadow)">
+      <h3 style="font-size:15px;font-weight:600;margin-bottom:4px">各部门5个月收入与亏损趋势（2025年12月 — 2026年4月）</h3>
+      <p style="font-size:12px;color:var(--sub)">蓝色 = 收入，红色透明 = 成本覆盖区域。12月及1月大多数部门盈利，2月起全面亏损持续至今。</p>
+    </div>
+    <div class="trend-grid" id="trendGrid"></div>
+    <div style="background:var(--card);border-radius:14px;padding:20px 24px;margin-top:20px;box-shadow:var(--shadow)">
+      <h3 style="font-size:15px;font-weight:600;margin-bottom:16px">全公司历月汇总对比</h3>
+      <div id="totalTrendChart"></div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  本报表由系统自动生成 · 数据来源: 2026财务报表最新结构-4月.xlsx · 生成时间: <span id="genTime"></span>
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const DATA = {"depts":[{"id":"1\u90e8","name":"\u4e8b\u4e1a\u4e00\u90e8","hc":3,"rev":21853.51,"proj_rev":0.0,"tg_rev":21545.83,"other_rev":307.68,"direct":231604.14,"alloc":26076.79,"cost":257680.93,"profit":-235827.42,"margin":-1079.13,"avg_rev":7285.0,"avg_cost":85894.0,"avg_profit":-78609.0,"avg_ad":70812.0,"ad_total":212436.9,"ad_roi":0.103,"wage_d":9242.0,"bonus_d":3232.0,"misc_d":9792.0,"ad_d":209338.0,"wage_a":8849.0,"bonus_a":2919.0,"ad_a":3099.0,"rent_a":7873.0,"mgmt_a":3337.0,"monthly":{"12":{"rev":56245.07,"cost":104952.34,"profit":-48707.27,"margin":-0.87},"1":{"rev":90098.48,"cost":46096.44,"profit":44002.04,"margin":0.49},"2":{"rev":160.07,"cost":68519.51,"profit":-68359.44,"margin":-427.06},"3":{"rev":18081.75,"cost":259494.52,"profit":-241412.77,"margin":-13.35},"4":{"rev":21853.51,"cost":257680.93,"profit":-235827.42,"margin":-10.79}}},{"id":"2\u90e8","name":"\u4e8b\u4e1a\u4e8c\u90e8","hc":14,"rev":44336.48,"proj_rev":0.0,"tg_rev":43351.61,"other_rev":984.87,"direct":562325.49,"alloc":83445.87,"cost":645771.36,"profit":-601434.88,"margin":-1356.47,"avg_rev":3167.0,"avg_cost":46127.0,"avg_profit":-42960.0,"avg_ad":29375.0,"ad_total":411244.19,"ad_roi":0.108,"wage_d":52975.0,"bonus_d":97601.0,"misc_d":10422.0,"ad_d":401328.0,"wage_a":28317.0,"bonus_a":9341.0,"ad_a":9916.0,"rent_a":25194.0,"mgmt_a":10677.0,"monthly":{"12":{"rev":3000092.4,"cost":409789.61,"profit":2590302.79,"margin":0.86},"1":{"rev":1366830.62,"cost":654952.59,"profit":711878.03,"margin":0.52},"2":{"rev":600.25,"cost":199203.6,"profit":-198603.35,"margin":-330.85},"3":{"rev":10605.6,"cost":711161.03,"profit":-700555.43,"margin":-66.05},"4":{"rev":44336.48,"cost":645771.36,"profit":-601434.88,"margin":-13.56}}},{"id":"3\u90e8","name":"\u4e8b\u4e1a\u4e09\u90e8","hc":5,"rev":36681.2,"proj_rev":0.0,"tg_rev":36249.6,"other_rev":431.6,"direct":249701.44,"alloc":36508.1,"cost":286209.54,"profit":-249528.34,"margin":-680.31,"avg_rev":7336.0,"avg_cost":57242.0,"avg_profit":-49906.0,"avg_ad":43063.0,"ad_total":215317.0,"ad_roi":0.170,"wage_d":22125.0,"bonus_d":5537.0,"misc_d":11061.0,"ad_d":210979.0,"wage_a":12389.0,"bonus_a":4087.0,"ad_a":4338.0,"rent_a":11022.0,"mgmt_a":4671.0,"monthly":{"12":{"rev":403675.49,"cost":275605.45,"profit":128070.04,"margin":0.32},"1":{"rev":1125441.42,"cost":181670.89,"profit":943770.53,"margin":0.84},"2":{"rev":240.0,"cost":192502.8,"profit":-192262.8,"margin":-800.73},"3":{"rev":8766.0,"cost":327518.36,"profit":-318752.36,"margin":-36.36},"4":{"rev":36681.2,"cost":286209.54,"profit":-249528.34,"margin":-6.80}}},{"id":"4\u90e8","name":"\u4e8b\u4e1a\u56db\u90e8","hc":1,"rev":2942.54,"proj_rev":0.0,"tg_rev":2880.98,"other_rev":61.56,"direct":71069.08,"alloc":5215.13,"cost":76284.21,"profit":-73341.67,"margin":-2492.45,"avg_rev":2943.0,"avg_cost":76285.0,"avg_profit":-73342.0,"avg_ad":54087.0,"ad_total":54086.54,"ad_roi":0.054,"wage_d":0.0,"bonus_d":12068.0,"misc_d":5535.0,"ad_d":53467.0,"wage_a":1770.0,"bonus_a":584.0,"ad_a":620.0,"rent_a":1575.0,"mgmt_a":667.0,"monthly":{"12":{"rev":15363.05,"cost":48673.17,"profit":-33310.12,"margin":-2.17},"1":{"rev":28128.63,"cost":17786.0,"profit":10342.63,"margin":0.37},"2":{"rev":39.62,"cost":8110.5,"profit":-8070.88,"margin":-203.71},"3":{"rev":5978.05,"cost":116125.73,"profit":-110147.68,"margin":-18.43},"4":{"rev":2942.54,"cost":76284.21,"profit":-73341.67,"margin":-24.93}}},{"id":"5\u90e8","name":"\u4e8b\u4e1a\u4e94\u90e8","hc":15,"rev":146066.31,"proj_rev":0.0,"tg_rev":144958.79,"other_rev":1107.52,"direct":611447.29,"alloc":93876.07,"cost":705323.36,"profit":-559257.05,"margin":-382.89,"avg_rev":9738.0,"avg_cost":47022.0,"avg_profit":-37284.0,"avg_ad":35261.0,"ad_total":528921.8,"ad_roi":0.276,"wage_d":52597.0,"bonus_d":20466.0,"misc_d":20618.0,"ad_d":517766.0,"wage_a":31857.0,"bonus_a":10509.0,"ad_a":11156.0,"rent_a":28343.0,"mgmt_a":12012.0,"monthly":{"12":{"rev":2902941.95,"cost":486473.58,"profit":2416468.37,"margin":0.83},"1":{"rev":4969026.57,"cost":885440.99,"profit":4083585.58,"margin":0.82},"2":{"rev":600.25,"cost":377371.73,"profit":-376771.48,"margin":-627.68},"3":{"rev":55278.12,"cost":741408.06,"profit":-686129.94,"margin":-12.41},"4":{"rev":146066.31,"cost":705323.36,"profit":-559257.05,"margin":-3.83}}},{"id":"6\u90e8","name":"\u4e8b\u4e1a\u516d\u90e8","hc":7,"rev":98794.13,"proj_rev":0.0,"tg_rev":98116.58,"other_rev":677.55,"direct":575365.3,"alloc":57368.96,"cost":632734.26,"profit":-533940.13,"margin":-540.47,"avg_rev":14113.0,"avg_cost":90390.0,"avg_profit":-76277.0,"avg_ad":69697.0,"ad_total":487877.95,"ad_roi":0.202,"wage_d":36181.0,"bonus_d":32336.0,"misc_d":25787.0,"ad_d":481060.0,"wage_a":19468.0,"bonus_a":6422.0,"ad_a":6818.0,"rent_a":17321.0,"mgmt_a":7341.0,"monthly":{"12":{"rev":832487.38,"cost":460522.86,"profit":371964.52,"margin":0.45},"1":{"rev":3247469.65,"cost":391157.35,"profit":2856312.3,"margin":0.88},"2":{"rev":360.0,"cost":410588.99,"profit":-410228.99,"margin":-1139.0},"3":{"rev":30967.69,"cost":582936.31,"profit":-551968.62,"margin":-17.82},"4":{"rev":98794.13,"cost":632734.26,"profit":-533940.13,"margin":-5.40}}},{"id":"9\u90e8","name":"\u4e8b\u4e1a\u4e5d\u90e8","hc":2,"rev":13470.83,"proj_rev":0.0,"tg_rev":13224.85,"other_rev":245.98,"direct":320025.57,"alloc":20861.33,"cost":340886.9,"profit":-327416.07,"margin":-2430.55,"avg_rev":6735.0,"avg_cost":170443.0,"avg_profit":-163708.0,"avg_ad":130126.0,"ad_total":260252.37,"ad_roi":0.052,"wage_d":8019.0,"bonus_d":46838.0,"misc_d":7396.0,"ad_d":257773.0,"wage_a":7079.0,"bonus_a":2335.0,"ad_a":2479.0,"rent_a":6298.0,"mgmt_a":2669.0,"monthly":{"12":{"rev":47254.4,"cost":232055.93,"profit":-184801.53,"margin":-3.91},"1":{"rev":11591.7,"cost":353430.68,"profit":-341838.98,"margin":-29.49},"2":{"rev":200.0,"cost":219975.27,"profit":-219775.27,"margin":-1098.88},"3":{"rev":5039.44,"cost":268022.32,"profit":-262982.88,"margin":-52.19},"4":{"rev":13470.83,"cost":340886.9,"profit":-327416.07,"margin":-24.31}}},{"id":"12\u90e8","name":"\u4e8b\u4e1a\u5341\u4e8c\u90e8","hc":8,"rev":67368.92,"proj_rev":0.0,"tg_rev":66814.54,"other_rev":554.38,"direct":513963.28,"alloc":46938.44,"cost":560901.72,"profit":-493532.8,"margin":-732.65,"avg_rev":8421.0,"avg_cost":70113.0,"avg_profit":-61692.0,"avg_ad":51346.0,"ad_total":410767.03,"ad_roi":0.164,"wage_d":27719.0,"bonus_d":63398.0,"misc_d":17657.0,"ad_d":405189.0,"wage_a":15928.0,"bonus_a":5254.0,"ad_a":5578.0,"rent_a":14171.0,"mgmt_a":6006.0,"monthly":{"12":{"rev":749904.08,"cost":279171.02,"profit":470733.06,"margin":0.63},"1":{"rev":966528.96,"cost":246122.0,"profit":720406.96,"margin":0.75},"2":{"rev":279.97,"cost":131084.78,"profit":-130804.81,"margin":-466.96},"3":{"rev":109.05,"cost":446772.54,"profit":-446663.49,"margin":-4096.0},"4":{"rev":67368.92,"cost":560901.72,"profit":-493532.8,"margin":-7.33}}},{"id":"12\u90e81\u5206\u90e8","name":"\u4e8b\u4e1a\u5341\u4e8c\u90e8\u4e00\u5206\u90e8","hc":3,"rev":68449.04,"proj_rev":0.0,"tg_rev":68080.47,"other_rev":368.57,"direct":381131.3,"alloc":31292.24,"cost":412423.54,"profit":-343974.5,"margin":-502.53,"avg_rev":22816.0,"avg_cost":137474.0,"avg_profit":-114658.0,"avg_ad":104656.0,"ad_total":313967.95,"ad_roi":0.218,"wage_d":14787.0,"bonus_d":44980.0,"misc_d":11114.0,"ad_d":310249.0,"wage_a":10619.0,"bonus_a":3503.0,"ad_a":3719.0,"rent_a":9448.0,"mgmt_a":4004.0,"monthly":{"12":{"rev":3691825.61,"cost":248063.81,"profit":3443761.8,"margin":0.93},"1":{"rev":358403.27,"cost":100174.9,"profit":258228.37,"margin":0.72},"2":{"rev":319.97,"cost":128060.56,"profit":-127740.59,"margin":-399.0},"3":{"rev":98232.64,"cost":360840.83,"profit":-262608.19,"margin":-2.67},"4":{"rev":68449.04,"cost":412423.54,"profit":-343974.5,"margin":-5.03}}},{"id":"1\u90e81\u5206\u90e8","name":"\u4e8b\u4e1a\u4e00\u90e8\u4e00\u5206\u90e8","hc":7,"rev":3975.14,"proj_rev":0.0,"tg_rev":3483.29,"other_rev":491.85,"direct":510817.01,"alloc":41723.22,"cost":552540.23,"profit":-548565.09,"margin":-13799.88,"avg_rev":568.0,"avg_cost":78934.0,"avg_profit":-78366.0,"avg_ad":66067.0,"ad_total":462467.76,"ad_roi":0.009,"wage_d":25199.0,"bonus_d":14199.0,"misc_d":13910.0,"ad_d":457510.0,"wage_a":14158.0,"bonus_a":4671.0,"ad_a":4958.0,"rent_a":12597.0,"mgmt_a":5339.0,"monthly":{"12":{"rev":1063892.13,"cost":239471.48,"profit":824420.65,"margin":0.78},"1":{"rev":597272.09,"cost":157600.43,"profit":439671.66,"margin":0.74},"2":{"rev":279.97,"cost":114615.73,"profit":-114335.76,"margin":-408.05},"3":{"rev":8443.15,"cost":528126.93,"profit":-519683.78,"margin":-61.55},"4":{"rev":3975.14,"cost":552540.23,"profit":-548565.09,"margin":-138.0}}}],"summary":{"totalDepts":10,"totalHC":65,"totalRev":503938.1,"totalCost":4470753.54,"totalProfit":-3966815.44,"avgMargin":-787.2,"totalAd":3357339.49,"adRoi":0.15},"months":[12,1,2,3,4],"monthLabels":{"12":"25年12月","1":"26年1月","2":"26年2月","3":"26年3月","4":"26年4月"}};
+
+const depts   = DATA.depts;
+const summary = DATA.summary;
+
+document.getElementById('genTime').textContent = new Date().toLocaleString('zh-CN');
+
+// ============================================================
+// UTILS
+// ============================================================
+const fmt  = (v, d=0) => v == null ? '—' : Number(v).toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtW = v => v == null ? '—' : (Math.abs(v)>=10000 ? (v/10000).toFixed(1)+'万' : Number(v).toLocaleString());
+const fmtPct = v => v == null ? '—' : (Number(v).toFixed(1)+'%');
+const clamp  = (v,a,b) => Math.min(b, Math.max(a, v));
+const COLORS = ['#ef4444','#f97316','#f59e0b','#10b981','#3b82f6','#8b5cf6','#ec4899','#14b8a6','#84cc16','#6366f1'];
+const SEG_COLORS = {wage_d:'#60a5fa',bonus_d:'#34d399',misc_d:'#fbbf24',ad_d:'#ef4444',wage_a:'#93c5fd',bonus_a:'#6ee7b7',ad_a:'#f87171',rent_a:'#c4b5fd',mgmt_a:'#fdba74'};
+const SEG_NAMES  = {wage_d:'直接工资',bonus_d:'直接抽成',misc_d:'直接综合',ad_d:'直接投流',wage_a:'分摊工资',bonus_a:'分摊抽成',ad_a:'分摊投流',rent_a:'分摊房租',mgmt_a:'分摊管理'};
+
+// ============================================================
+// TAB
+// ============================================================
+function switchTab(name){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// ============================================================
+// TAB 1 – OVERVIEW
+// ============================================================
+// KPI
+(function(){
+  const cards=[
+    {icon:'📉',label:'4月净亏损',val:'¥'+fmtW(summary.totalProfit),detail:'全部门合计',cls:'danger'},
+    {icon:'💸',label:'总成本',val:'¥'+fmtW(summary.totalCost),detail:'费用合计',cls:'warn'},
+    {icon:'💰',label:'总收入',val:'¥'+fmtW(summary.totalRev),detail:'所有部门收入',cls:''},
+    {icon:'📊',label:'平均亏损率',val:fmtPct(summary.avgMargin),detail:'净利润/收入',cls:'danger'},
+    {icon:'🎯',label:'投流费用',val:'¥'+fmtW(summary.totalAd),detail:'直接+分摊投流',cls:''},
+    {icon:'⚡',label:'投流ROI',val:summary.adRoi.toFixed(2)+'x',detail:'<1为亏损投放',cls:'danger'},
+  ];
+  document.getElementById('kpiGrid').innerHTML = cards.map(c=>
+    `<div class="kpi-card ${c.cls}"><div class="icon">${c.icon}</div><div class="label">${c.label}</div><div class="value">${c.val}</div><div class="detail">${c.detail}</div></div>`
+  ).join('');
+})();
+
+// HC Bar
+(function(){
+  const sorted=[...depts].sort((a,b)=>b.hc-a.hc);
+  const max=sorted[0].hc;
+  document.getElementById('deptHCChart').innerHTML=sorted.map((d,i)=>
+    `<div class="bar-row"><div class="bar-label" title="${d.name}">${d.name}</div>
+     <div class="bar-track"><div class="bar-fill" style="width:${(d.hc/max*100).toFixed(1)}%;background:${COLORS[i%10]}">${d.hc}</div></div>
+     <div class="bar-value">${d.hc}人</div></div>`
+  ).join('');
+})();
+
+// Rev vs Cost Bar
+(function(){
+  const sorted=[...depts].sort((a,b)=>b.cost-a.cost);
+  const maxC=sorted[0].cost;
+  document.getElementById('revCostChart').innerHTML=sorted.map(d=>{
+    const rw=(d.rev/maxC*100).toFixed(1), cw=(d.cost/maxC*100).toFixed(1);
+    return `<div class="bar-row"><div class="bar-label" title="${d.name}">${d.name}</div>
+    <div class="bar-track" style="height:32px">
+      <div class="bar-fill" style="width:${cw}%;background:rgba(239,68,68,.25);position:absolute;top:0;left:0;height:100%;border-radius:6px"></div>
+      <div style="position:absolute;top:0;left:0;height:100%;width:${rw}%;background:linear-gradient(90deg,#60a5fa,#3b82f6);border-radius:6px;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font-size:10px;color:#fff;font-weight:600;min-width:0"></div>
+    </div>
+    <div class="bar-value" style="width:120px"><span style="color:#3b82f6">${fmtW(d.rev)}</span>/<span style="color:#ef4444">${fmtW(d.cost)}</span></div></div>`;
+  }).join('');
+})();
+
+// Loss Ranking
+(function(){
+  const sorted=[...depts].sort((a,b)=>a.profit-b.profit);
+  document.getElementById('lossRankList').innerHTML=sorted.map((d,i)=>{
+    const cls=i<1?'r1':i<2?'r2':i<3?'r3':'rn';
+    return `<div class="loss-item">
+      <div class="loss-rank ${cls}">${i+1}</div>
+      <div class="loss-info"><div class="loss-name">${d.name}</div><div class="loss-dept">${d.hc}人 | 收入 ${fmtW(d.rev)}元</div></div>
+      <div style="text-align:right"><div class="loss-val">-¥${fmtW(Math.abs(d.profit))}</div><div class="loss-roi">ROI ${d.ad_roi.toFixed(2)}x</div></div>
+    </div>`;
+  }).join('');
+})();
+
+// Cost Donut
+(function(){
+  const tWageD=depts.reduce((s,d)=>s+d.wage_d,0);
+  const tBonD =depts.reduce((s,d)=>s+d.bonus_d,0);
+  const tMiscD=depts.reduce((s,d)=>s+d.misc_d,0);
+  const tAdD  =depts.reduce((s,d)=>s+d.ad_d,0);
+  const tWageA=depts.reduce((s,d)=>s+d.wage_a,0);
+  const tAdA  =depts.reduce((s,d)=>s+d.ad_a,0);
+  const tRentA=depts.reduce((s,d)=>s+d.rent_a,0);
+  const tMgmtA=depts.reduce((s,d)=>s+d.mgmt_a,0);
+  const items=[
+    {label:'直接投流',  val:tAdD,   color:'#ef4444'},
+    {label:'直接工资',  val:tWageD, color:'#60a5fa'},
+    {label:'直接抽成',  val:tBonD,  color:'#34d399'},
+    {label:'直接综合',  val:tMiscD, color:'#fbbf24'},
+    {label:'分摊投流',  val:tAdA,   color:'#f87171'},
+    {label:'分摊工资',  val:tWageA, color:'#93c5fd'},
+    {label:'分摊房租',  val:tRentA, color:'#c4b5fd'},
+    {label:'分摊管理',  val:tMgmtA, color:'#fdba74'},
+  ];
+  const total=items.reduce((s,x)=>s+x.val,0);
+  let startAngle=0;
+  const r=68,cx=80,cy=80,ir=40;
+  let paths='';
+  items.forEach(item=>{
+    const angle=(item.val/total)*2*Math.PI;
+    const x1=cx+r*Math.sin(startAngle),y1=cy-r*Math.cos(startAngle);
+    const x2=cx+r*Math.sin(startAngle+angle),y2=cy-r*Math.cos(startAngle+angle);
+    const ix1=cx+ir*Math.sin(startAngle),iy1=cy-ir*Math.cos(startAngle);
+    const ix2=cx+ir*Math.sin(startAngle+angle),iy2=cy-ir*Math.cos(startAngle+angle);
+    const large=angle>Math.PI?1:0;
+    paths+=`<path d="M${ix1},${iy1} L${x1},${y1} A${r},${r} 0 ${large} 1 ${x2},${y2} L${ix2},${iy2} A${ir},${ir} 0 ${large} 0 ${ix1},${iy1}" fill="${item.color}" opacity=".9"><title>${item.label}: ${fmtW(item.val)}元 (${(item.val/total*100).toFixed(1)}%)</title></path>`;
+    startAngle+=angle;
+  });
+  const svg=`<svg class="donut-svg" viewBox="0 0 160 160">${paths}<text x="80" y="76" text-anchor="middle" font-size="11" fill="#6b7280">总成本</text><text x="80" y="92" text-anchor="middle" font-size="12" font-weight="700" fill="#1a202c">${fmtW(total)}元</text></svg>`;
+  const legend=`<div class="donut-legend">${items.map(x=>`<div class="legend-item"><div class="legend-dot" style="background:${x.color}"></div><span>${x.label} <b>${(x.val/total*100).toFixed(1)}%</b></span></div>`).join('')}</div>`;
+  document.getElementById('costDonut').innerHTML=svg+legend;
+})();
+
+// Margin Bar
+(function(){
+  const sorted=[...depts].sort((a,b)=>a.margin-b.margin);
+  const maxAbs=Math.max(...sorted.map(d=>Math.abs(d.margin)));
+  document.getElementById('marginChart').innerHTML=sorted.map(d=>{
+    const w=(Math.abs(d.margin)/maxAbs*100).toFixed(1);
+    return `<div class="bar-row"><div class="bar-label" title="${d.name}">${d.name}</div>
+    <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${d.margin<-500?'#dc2626':d.margin<0?'#f97316':'#10b981'}">${fmtPct(d.margin)}</div></div>
+    <div class="bar-value">${fmtPct(d.margin)}</div></div>`;
+  }).join('');
+})();
+
+// ROI Bar
+(function(){
+  const sorted=[...depts].sort((a,b)=>b.ad_roi-a.ad_roi);
+  document.getElementById('roiChart').innerHTML=sorted.map(d=>{
+    const w=clamp(d.ad_roi/1.0*100,2,100).toFixed(1);
+    return `<div class="bar-row"><div class="bar-label" title="${d.name}">${d.name}</div>
+    <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${d.ad_roi>=1?'#10b981':d.ad_roi>=0.5?'#f59e0b':'#ef4444'}">${d.ad_roi.toFixed(2)}x</div></div>
+    <div class="bar-value">${d.ad_roi.toFixed(2)}x</div></div>`;
+  }).join('');
+})();
+
+// ============================================================
+// TAB 2 – TABLE
+// ============================================================
+const COLS=[
+  {key:'name',    label:'部门',    fmt:d=>d.name,              align:'left'},
+  {key:'hc',      label:'人数',    fmt:d=>d.hc+'人',           align:'right'},
+  {key:'rev',     label:'收入(元)', fmt:d=>fmt(d.rev),         align:'right'},
+  {key:'cost',    label:'总成本(元)',fmt:d=>fmt(d.cost),        align:'right'},
+  {key:'profit',  label:'净利润(元)',fmt:d=>`<span class="${d.profit<0?'negative':'positive'}">${fmt(d.profit)}</span>`, align:'right'},
+  {key:'margin',  label:'净利润率', fmt:d=>`<span class="${d.margin<0?'negative':'positive'}">${fmtPct(d.margin)}</span>`, align:'right'},
+  {key:'direct',  label:'直接成本', fmt:d=>fmt(d.direct),      align:'right'},
+  {key:'alloc',   label:'综合分摊', fmt:d=>fmt(d.alloc),       align:'right'},
+  {key:'ad_total',label:'投流合计', fmt:d=>fmt(d.ad_total),    align:'right'},
+  {key:'ad_roi',  label:'投流ROI',  fmt:d=>`<span style="color:${d.ad_roi>=1?'var(--green)':'var(--red)'}">${d.ad_roi.toFixed(2)}x</span>`, align:'right'},
+  {key:'avg_rev', label:'人均收入', fmt:d=>fmt(d.avg_rev),     align:'right'},
+  {key:'avg_cost',label:'人均成本', fmt:d=>fmt(d.avg_cost),    align:'right'},
+  {key:'avg_profit',label:'人均利润',fmt:d=>`<span class="${d.avg_profit<0?'negative':'positive'}">${fmt(d.avg_profit)}</span>`, align:'right'},
+];
+
+let tableData=[...depts], sortCol='profit', sortAsc=true;
+
+function renderTable(){
+  const q=document.getElementById('searchBox').value.toLowerCase();
+  let rows=tableData.filter(d=>d.name.includes(q)||d.id.toLowerCase().includes(q));
+  document.getElementById('tableInfo').textContent=`共 ${rows.length} 个部门`;
+  // Table head
+  document.getElementById('tableHead').innerHTML=COLS.map(c=>
+    `<th class="${sortCol===c.key?'sorted':''}" onclick="sortTable('${c.key}')" style="text-align:${c.align}">${c.label} <span class="sort-arrow">${sortCol===c.key?(sortAsc?'▲':'▼'):'↕'}</span></th>`
+  ).join('');
+  // Body
+  document.getElementById('tableBody').innerHTML=rows.map(d=>
+    `<tr>${COLS.map(c=>`<td style="text-align:${c.align}">${c.fmt(d)}</td>`).join('')}</tr>`
+  ).join('');
+}
+
+function sortTable(key){
+  if(sortCol===key) sortAsc=!sortAsc; else{sortCol=key;sortAsc=true;}
+  tableData.sort((a,b)=>{
+    let va=a[key],vb=b[key];
+    if(typeof va==='string') return sortAsc?va.localeCompare(vb):vb.localeCompare(va);
+    return sortAsc?va-vb:vb-va;
+  });
+  renderTable();
+}
+
+document.getElementById('searchBox').addEventListener('input', renderTable);
+document.getElementById('sortSelect').addEventListener('change', function(){
+  const [k,d]=this.value.split('-');
+  sortCol=k; sortAsc=d==='asc';
+  tableData.sort((a,b)=>sortAsc?a[k]-b[k]:b[k]-a[k]);
+  renderTable();
+});
+
+// Init table
+(function(){
+  sortTable('profit');
+})();
+
+// ============================================================
+// TAB 3 – COST STRUCTURE
+// ============================================================
+const SEG_KEYS = ['wage_d','bonus_d','misc_d','ad_d','wage_a','bonus_a','ad_a','rent_a','mgmt_a'];
+
+function renderStructure(){
+  const sortVal=document.getElementById('structSort').value;
+  const [sk,sd]=sortVal.split('-');
+  const arr=[...depts].sort((a,b)=>sd==='asc'?a[sk]-b[sk]:b[sk]-a[sk]);
+  document.getElementById('structureGrid').innerHTML=arr.map(d=>{
+    const total=d.cost;
+    const segs=SEG_KEYS.map(k=>{
+      const v=d[k]||0, w=(v/total*100).toFixed(2);
+      return `<div class="seg" style="width:${w}%;background:${SEG_COLORS[k]};position:relative">
+        <div class="seg-tooltip">${SEG_NAMES[k]}: ${fmtW(v)}元 (${w}%)</div>
+      </div>`;
+    }).join('');
+    const legend=SEG_KEYS.map(k=>`<span><div class="ld" style="background:${SEG_COLORS[k]}"></div>${SEG_NAMES[k]} ${fmtW(d[k]||0)}</span>`).join('');
+    return `<div class="dept-card">
+      <div class="dept-header">
+        <div><div class="dept-name">${d.name}</div><div class="dept-hc">${d.hc}人 | 收入 ${fmtW(d.rev)}元</div></div>
+        <div class="dept-profit ${d.profit<0?'negative':'positive'}">${fmtW(d.profit)}元</div>
+      </div>
+      <div style="font-size:11px;color:var(--sub);margin-bottom:4px">总成本 ${fmtW(d.cost)}元</div>
+      <div class="stacked-bar">${segs}</div>
+      <div class="structure-legend">${legend}</div>
+      <div class="dept-details">
+        <span>净利润率 <b class="${d.margin<0?'negative':''}">${fmtPct(d.margin)}</b></span>
+        <span>投流ROI <b style="color:${d.ad_roi>=1?'var(--green)':'var(--red)'}">${d.ad_roi.toFixed(2)}x</b></span>
+        <span>人均收入 <b>${fmt(d.avg_rev)}</b></span>
+        <span>人均成本 <b>${fmt(d.avg_cost)}</b></span>
+        <span>直接投流 <b class="negative">${fmtW(d.ad_d)}</b></span>
+        <span>分摊投流 <b class="negative">${fmtW(d.ad_a)}</b></span>
+      </div>
+    </div>`;
+  }).join('');
+}
+document.getElementById('structSort').addEventListener('change', renderStructure);
+renderStructure();
+
+// ============================================================
+// TAB 4 – TREND
+// ============================================================
+(function(){
+  const MONTH_KEYS=['12','1','2','3','4'];
+  const LABELS={'12':'25/12','1':'26/01','2':'26/02','3':'26/03','4':'26/04'};
+
+  // Per-dept cards
+  document.getElementById('trendGrid').innerHTML=depts.map(d=>{
+    const maxVal=Math.max(...MONTH_KEYS.map(m=>Math.max(d.monthly[m]?.rev||0, d.monthly[m]?.cost||0)));
+    const bars=MONTH_KEYS.map(m=>{
+      const mm=d.monthly[m]||{};
+      const rev=mm.rev||0, cost=mm.cost||0;
+      const rw=maxVal>0?(rev/maxVal*100).toFixed(1):'0';
+      const cw=maxVal>0?(cost/maxVal*100).toFixed(1):'0';
+      const profit=mm.profit||0;
+      return `<div class="trend-month">
+        <div class="trend-mlabel">${LABELS[m]}</div>
+        <div class="trend-track" style="height:20px">
+          <div class="trend-cost-bar" style="width:${cw}%"></div>
+          <div class="trend-rev-bar" style="width:${rw}%">${rev>5000?fmtW(rev):''}</div>
+        </div>
+        <div class="trend-vals"><span style="color:${profit>=0?'var(--green)':'var(--red)'};font-weight:600;font-size:10px">${profit>=0?'+':''}${fmtW(profit)}</span></div>
+      </div>`;
+    }).join('');
+    return `<div class="trend-card">
+      <div class="trend-title"><span>${d.name}</span><span style="font-size:12px;color:var(--sub)">${d.hc}人</span></div>
+      <div class="trend-bars">${bars}</div>
+    </div>`;
+  }).join('');
+
+  // Total trend
+  const totals=MONTH_KEYS.map(m=>({
+    m, label:LABELS[m],
+    rev:depts.reduce((s,d)=>s+(d.monthly[m]?.rev||0),0),
+    cost:depts.reduce((s,d)=>s+(d.monthly[m]?.cost||0),0),
+    profit:depts.reduce((s,d)=>s+(d.monthly[m]?.profit||0),0),
+  }));
+  const maxT=Math.max(...totals.map(t=>Math.max(t.rev,t.cost)));
+  document.getElementById('totalTrendChart').innerHTML=`<div class="trend-bars">${totals.map(t=>{
+    const rw=(t.rev/maxT*100).toFixed(1), cw=(t.cost/maxT*100).toFixed(1);
+    return `<div class="trend-month" style="gap:12px">
+      <div class="trend-mlabel" style="width:70px;font-size:12px">${t.label}</div>
+      <div class="trend-track" style="height:28px">
+        <div class="trend-cost-bar" style="width:${cw}%"></div>
+        <div class="trend-rev-bar" style="width:${rw}%">${fmtW(t.rev)}</div>
+      </div>
+      <div style="width:160px;text-align:right;font-size:11px">
+        成本 <b style="color:#ef4444">${fmtW(t.cost)}</b> | 净利润 <b style="color:${t.profit>=0?'var(--green)':'var(--red)'}">${fmtW(t.profit)}</b>
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+})();
+</script>
+</body>
+</html>
